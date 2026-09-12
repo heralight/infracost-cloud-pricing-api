@@ -2,6 +2,7 @@ module.exports = {
   env: {
     node: true,
     browser: true,
+    jest: true,
   },
   extends: [
     'airbnb-base',
@@ -18,6 +19,16 @@ module.exports = {
       },
     },
   },
+  overrides: [
+    {
+      files: ['**/*.test.ts', 'jest.config.js'],
+      rules: {
+        'import/no-extraneous-dependencies': 'off',
+        // Test fixtures mirror the snake_case keys of external payloads.
+        camelcase: 'off',
+      },
+    },
+  ],
   rules: {
     "camelcase": ['error', {
       ignoreImports: true,

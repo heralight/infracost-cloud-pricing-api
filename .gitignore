@@ -19,3 +19,6 @@
 *.sql
 tools
 To_Test.md
+.DS_Store
+
+coverage

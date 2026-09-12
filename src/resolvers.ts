@@ -89,7 +89,7 @@ const getResolvers = <TContext>(
     ),
 });
 
-function transformFilter(filter: Filter): MongoDbFilter {
+export function transformFilter(filter: Filter): MongoDbFilter {
   const transformed: MongoDbFilter = {};
   if (!filter) {
     return transformed;

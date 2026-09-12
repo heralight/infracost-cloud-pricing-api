@@ -3,6 +3,7 @@ import ProgressBar from 'progress';
 import fs from 'fs';
 import yargs from 'yargs';
 import config from '../config';
+import { errorStatus, toError } from '../utils/errors';
 
 async function run() {
   const argv = await yargs
@@ -33,8 +34,8 @@ async function run() {
         },
       }
     );
-  } catch (e: any) {
-    if (e.response?.status === 403) {
+  } catch (e: unknown) {
+    if (errorStatus(e) === 403) {
       config.logger.error(
         'You do not have permission to download data. Please set a valid INFRACOST_API_KEY.'
       );
@@ -42,7 +43,7 @@ async function run() {
         'A new key can be obtained by installing the infracost CLI and running "infracost auth login".  The key is usually saved in ~/.config/infracost/credentials.yml'
       );
     } else {
-      config.logger.error(`There was an error downloading data: ${e.message}`);
+      config.logger.error(`There was an error downloading data: ${toError(e).message}`);
     }
     process.exit(1);
   }
@@ -65,7 +66,7 @@ async function run() {
             complete: '=',
             incomplete: ' ',
             renderThrottle: 500,
-            total: parseInt(resp.headers['content-length'] || '0', 10),
+            total: Number(resp.headers['content-length']) || 0,
           }
         );
 

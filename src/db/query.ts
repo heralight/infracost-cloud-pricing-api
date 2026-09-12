@@ -25,7 +25,6 @@ function flattenPrices(p: ProductWithPriceMap): Product {
   return { ...p, prices: Object.values(p.prices).flat() };
 }
 
-// eslint-disable-next-line import/prefer-default-export
 export async function findProducts(
   filters: { [key: string]: string | string[] },
   attributeFilters: AttributeFilter[],
@@ -70,7 +69,7 @@ function strToRegex(str: string): RegExp {
   return new RegExp(pattern, options);
 }
 
-function filterToCondition(keyPart: string, value: string | string[]): string {
+export function filterToCondition(keyPart: string, value: string | string[]): string {
   const [key, opPart] = keyPart.split('_');
   if (Array.isArray(value)) {
     return format('%I IN (%L)', key, value);
@@ -86,7 +85,7 @@ function filterToCondition(keyPart: string, value: string | string[]): string {
   return format('%I = %L', key, value);
 }
 
-function attributeFilterToCondition(filter: AttributeFilter) {
+export function attributeFilterToCondition(filter: AttributeFilter) {
   if (filter.value_regex) {
     const regex = strToRegex(filter.value_regex);
     return format(

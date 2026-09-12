@@ -1,6 +1,7 @@
 import { PoolClient } from 'pg';
 import format from 'pg-format';
 import config from '../config';
+import { toError } from '../utils/errors';
 
 const attempts = 10;
 const backOffSecs = 10;
@@ -14,9 +15,9 @@ async function run(): Promise<void> {
     try {
       client = await pool.connect();
       break;
-    } catch (e: any) {
+    } catch (e: unknown) {
       config.logger.error(
-        `Waiting for PostgreSQL to become available: ${e.message}`
+        `Waiting for PostgreSQL to become available: ${toError(e).message}`
       );
       await new Promise((resolve) => {
         setTimeout(resolve, backOffSecs * 1000);

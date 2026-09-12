@@ -1,9 +1,9 @@
 FROM node:20-alpine3.21  AS build
 WORKDIR /usr/src/app
 COPY package*.json ./
-RUN npm install --omit=dev \
+RUN npm ci --omit=dev \
   && cp -R node_modules prod_node_modules \
-  && npm install
+  && npm ci
 COPY . .
 RUN npm run build
 

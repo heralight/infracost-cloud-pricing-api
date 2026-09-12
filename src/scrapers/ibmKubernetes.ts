@@ -3,6 +3,7 @@ import axios, { AxiosResponse } from 'axios';
 import type { Product, Price } from '../db/types';
 import { generateProductHash, generatePriceHash } from '../db/helpers';
 import { upsertProducts } from '../db/upsert';
+import { errorStack, errorStatus } from '../utils/errors';
 import config from '../config';
 import { PricingModels } from './ibmCatalog';
 
@@ -123,9 +124,9 @@ async function download(platform: string, provider: string, region:string): Prom
         },
       });
       success = true;
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Too many requests, sleep and retry
-      if (err.response.status === 429) {
+      if (errorStatus(err) === 429) {
         config.logger.info('Too many requests, sleeping for 30s and retrying');
         await sleep(RETRY_DELAY_MS);
       } else {
@@ -347,7 +348,7 @@ function isDeprecated(productJson: ibmProductJson): boolean {
 
 function load(filename: string): Promise<void> {
   try {
-    console.log(`loading ${filename}`);
+    config.logger.info(`loading ${filename}`);
 
     const body = fs.readFileSync(filename);
     const sample = body.toString();
@@ -364,10 +365,10 @@ function load(filename: string): Promise<void> {
       });
     });
     return upsertProducts(products);
-  } catch (e: any) {
+  } catch (e: unknown) {
     config.logger.error(`Skipping file ${filename} due to error ${e}`);
-    config.logger.error(e.stack);
-    throw e
+    config.logger.error(errorStack(e));
+    throw e;
   }
 }
 

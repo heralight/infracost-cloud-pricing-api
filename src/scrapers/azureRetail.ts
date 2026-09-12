@@ -2,6 +2,7 @@ import fs from 'fs';
 import axios, { AxiosResponse } from 'axios';
 import glob from 'glob';
 import config from '../config';
+import { errorStack } from '../utils/errors';
 import { Product, Price } from '../db/types';
 import { generateProductHash, generatePriceHash } from '../db/helpers';
 import { upsertProducts } from '../db/upsert';
@@ -89,9 +90,9 @@ async function loadAll(): Promise<void> {
   for (const filename of glob.sync('data/az-retail-page-*.json')) {
     try {
       await processFile(filename);
-    } catch (e: any) {
+    } catch (e: unknown) {
       config.logger.error(`Skipping file ${filename} due to error ${e}`);
-      config.logger.error(e.stack);
+      config.logger.error(errorStack(e));
     }
   }
 }

@@ -2,6 +2,7 @@ import fs from 'fs';
 import axios, { AxiosResponse } from 'axios';
 import glob from 'glob';
 import config from '../config';
+import { errorStack, errorStatus } from '../utils/errors';
 import { Product, Price } from '../db/types';
 import { generateProductHash, generatePriceHash } from '../db/helpers';
 import { upsertProducts } from '../db/upsert';
@@ -59,11 +60,11 @@ async function downloadAll(): Promise<void> {
   for (const service of services) {
     try {
       await downloadService(service);
-    } catch (e: any) {
+    } catch (e: unknown) {
       config.logger.error(
         `Skipping service ${service.displayName} due to error ${e}`
       );
-      config.logger.error(e.stack);
+      config.logger.error(errorStack(e));
     }
   }
 }
@@ -109,9 +110,9 @@ async function downloadService(service: ServiceJson): Promise<void> {
           responseType: 'stream',
         });
         success = true;
-      } catch (err: any) {
+      } catch (err: unknown) {
         // Too many requests, sleep and retry
-        if (err.response.status === 429) {
+        if (errorStatus(err) === 429) {
           config.logger.info(
             'Too many requests, sleeping for 30s and retrying'
           );
@@ -132,7 +133,7 @@ async function downloadService(service: ServiceJson): Promise<void> {
     filename = `data/${filename}.json`;
     const writer = fs.createWriteStream(filename);
     resp.data.pipe(writer);
-  await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve) => {
       writer.on('finish', () => resolve());
     });
 
@@ -155,9 +156,9 @@ async function loadAll(): Promise<void> {
     config.logger.info(`Processing file: ${filename}`);
     try {
       await processFile(filename);
-    } catch (e: any) {
+    } catch (e: unknown) {
       config.logger.error(`Skipping file ${filename} due to error ${e}`);
-      config.logger.error(e.stack);
+      config.logger.error(errorStack(e));
     }
   }
 }

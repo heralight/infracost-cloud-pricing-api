@@ -5,6 +5,7 @@ import { glob } from 'glob';
 import config from '../config';
 import { Product, Price } from '../db/types';
 import { generateProductHash, generatePriceHash } from '../db/helpers';
+import { errorStack } from '../utils/errors';
 import { upsertProducts } from '../db/upsert';
 
 const baseUrl = 'https://pricing.us-east-1.amazonaws.com';
@@ -142,9 +143,9 @@ async function downloadService(offer: Offer, prefix?: string) {
         `data/${prefix}-${offer.offerCode}-${region.regionCode}.json`
       );
       resp.data.pipe(writer);
-           await new Promise<void>((resolve) => {
-  writer.on('finish', () => resolve());
-});
+      await new Promise<void>((resolve) => {
+        writer.on('finish', () => resolve());
+      });
     }
   } else {
     config.logger.info(`Downloading ${offer.currentVersionUrl}`);
@@ -163,21 +164,18 @@ async function downloadService(offer: Offer, prefix?: string) {
   }
 }
 
-
-
 async function loadAll(): Promise<void> {
   const files = await glob('data/aws*.json'); // Promise<string[]>
   for (const filename of files) {
     config.logger.info(`Processing file: ${filename}`);
     try {
       await processFile(filename);
-    } catch (e: any) {
+    } catch (e: unknown) {
       config.logger.error(`Skipping file ${filename} due to error ${e}`);
-      config.logger.error(e.stack);
+      config.logger.error(errorStack(e));
     }
   }
 }
-
 
 async function processFile(filename: string): Promise<void> {
   const body = fs.readFileSync(filename);

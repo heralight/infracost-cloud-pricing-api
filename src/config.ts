@@ -164,6 +164,7 @@ const config = {
   selfHostedInfracostAPIKey: process.env.SELF_HOSTED_INFRACOST_API_KEY,
   cache,
   port: Number(process.env.PORT) || 4000,
+  currencyApiKey: process.env.CURRENCY_API_KEY,
   gcpApiKey: process.env.GCP_API_KEY,
   gcpKeyFile: generateGcpKeyFile(),
   gcpProject: process.env.GCP_PROJECT,

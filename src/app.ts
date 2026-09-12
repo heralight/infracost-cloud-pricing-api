@@ -107,7 +107,9 @@ async function createApp<TContext>(
       }
     });
 
-  const errorFormatter = (formattedError: GraphQLFormattedError, err: unknown): GraphQLFormattedError => {
+  const errorFormatter = (
+    formattedError: GraphQLFormattedError
+  ): GraphQLFormattedError => {
     const resp: GraphQLFormattedError = {
       message: formattedError.message
     };

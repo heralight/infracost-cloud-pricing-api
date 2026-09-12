@@ -26,7 +26,8 @@
     "job:update:dev": "npm run data:download:dev && npm run data:load:dev",
     "lint": "eslint --ext .ts,.js --ignore-path .gitignore .",
     "format": "prettier --write 'src/**/*.{js,ts}'",
-    "unit:test": "jest --coverage --verbose"
+    "unit:test": "jest --coverage --verbose",
+    "test": "jest"
   },
   "author": "Infracost",
   "license": "Apache-2.0",
@@ -60,7 +61,8 @@
     "dotenv": "^16.0.3",
     "ejs": "^3.1.10",
     "express": "^4.21.2",
-    "googleapis": "^110.0.0",
+    "glob": "^11.0.3",
+    "googleapis": "^180.0.0",
     "graphql": "^16.9.0",
     "graphql-tag": "^2.12.6",
     "graphql-upload": "^16.0.2",
@@ -74,11 +76,12 @@
     "pg-format": "^1.0.4",
     "prettier": "^2.8.1",
     "progress": "^2.0.3",
-    "tmp": "0.2.4",
+    "tmp": "^0.2.7",
     "yargs": "^17.6.2"
   },
   "overrides": {
-    "brace-expansion": "^2.0.2"
+    "brace-expansion": "^2.0.2",
+    "qs": "^6.16.0"
   },
   "devDependencies": {
     "@babel/core": "^7.28.0",
@@ -89,8 +92,9 @@
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-config-prettier": "^8.5.0",
     "eslint-plugin-import": "^2.32.0",
-    "glob": "^11.0.3",
+    "jest": "^29.7.0",
     "nodemon": "^3.1.10",
+    "ts-jest": "^29.4.12",
     "ts-node": "^10.9.1",
     "typescript": "^4.9.5"
   },

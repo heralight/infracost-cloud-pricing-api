@@ -8,6 +8,7 @@ import {
   GraphQLRequestListener,
 } from '@apollo/server';
 import * as log4js from 'log4js';
+import { toError } from './errors';
 
 const DEFAULT_TRUNCATE_LENGTH = 4096;
 
@@ -23,7 +24,11 @@ function truncate(str: string, l = DEFAULT_TRUNCATE_LENGTH): string {
 }
 
 export default class ApolloLogger implements ApolloServerPlugin {
-  constructor(private logger: log4js.Logger) {}
+  private logger: log4js.Logger;
+
+  constructor(logger: log4js.Logger) {
+    this.logger = logger;
+  }
 
   async requestDidStart(
     requestContext: GraphQLRequestContext<BaseContext>
@@ -40,9 +45,9 @@ export default class ApolloLogger implements ApolloServerPlugin {
       q = prettier.format(requestContext.request.query || '', {
         parser: 'graphql',
       });
-    } catch (e) {
+    } catch (e: unknown) {
       const el = truncate(requestContext.request.query || '');
-      logger.debug(`invalid query provided: ${el}`);
+      logger.debug(`invalid query provided: ${el}: ${toError(e).message}`);
     }
 
     const query = truncate(q);
@@ -61,16 +66,14 @@ export default class ApolloLogger implements ApolloServerPlugin {
         const errorLog = {
           txid: requestContext.request.http?.headers.get('x-transaction-id'),
           query: requestContext.request.query,
-          error: requestContext.errors
+          error: requestContext.errors,
         };
         logger.error(truncate(JSON.stringify(errorLog)));
       },
       async willSendResponse(
         requestContext: GraphQLRequestContext<BaseContext>
       ): Promise<void> {
-        const respData = truncate(
-          JSON.stringify(requestContext.response.body)
-        );
+        const respData = truncate(JSON.stringify(requestContext.response.body));
         logger.debug(logProps, `GraphQL request completed:\n${respData}`);
       },
     };

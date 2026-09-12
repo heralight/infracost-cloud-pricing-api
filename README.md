@@ -190,6 +190,22 @@ To upgrade to the latest version, run `docker-compose pull` followed by `docker-
 
 The environment variable `DISABLE_TELEMETRY` can be set to `true` to opt-out of telemetry.
 
+### Currency conversion
+
+Prices are stored in USD and converted on the fly for the other currencies exposed by
+the GraphQL schema. The exchange rates are fetched from
+[exchangerate.host](https://exchangerate.host), which now requires an API key:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `CURRENCY_API_KEY` | *(none)* | Access key for the exchange rate API. |
+| `CURRENCY_API_ENDPOINT` | `https://api.exchangerate.host/live` | Endpoint used to fetch rates. |
+| `CURRENCY_API_TIMEOUT_MS` | `10000` | Request timeout, in milliseconds. |
+
+Without a key the API cannot fetch live rates and falls back to a hardcoded snapshot of
+2021 rates. In that case every conversion is logged as an error, and **prices returned in
+currencies other than USD are stale and should not be trusted**.
+
 ### Using a self-signed certificate
 
 See [the Infracost docs](https://www.infracost.io/docs/cloud_pricing_api/self_hosted/#using-a-self-signed-certificate) for how to configure Infracost CLI to work with a self-hosted Cloud Pricing API that uses a self-signed certificate.

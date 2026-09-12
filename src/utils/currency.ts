@@ -2,6 +2,7 @@ import axios from 'axios';
 import { Mutex } from 'async-mutex';
 import Decimal from 'decimal.js';
 import config from '../config';
+import { toError } from './errors';
 
 type RateResp = {
   rates: { [code: string]: number };
@@ -10,6 +11,22 @@ type RateResp = {
 };
 
 const currencyTTL = 24 * 60 * 60;
+
+// Short TTL used when the API call failed, so we neither hammer a broken
+// endpoint nor serve a stale fallback rate for a whole day.
+const failedLookupTTL = 5 * 60;
+
+const currencyApiEndpoint =
+  process.env.CURRENCY_API_ENDPOINT || 'https://api.exchangerate.host/live';
+const currencyApiTimeoutMs =
+  Number(process.env.CURRENCY_API_TIMEOUT_MS) || 10000;
+
+// The date the hardcoded currencyFallbacks rates below were captured.
+const FALLBACK_RATES_DATE = '2021-09';
+
+function truncate(str: string, max = 500): string {
+  return str.length <= max ? str : `${str.slice(0, max)}...`;
+}
 
 const mutex = new Mutex();
 
@@ -196,17 +213,17 @@ async function getRate(from: string, to: string): Promise<Decimal> {
   const release = await mutex.acquire();
 
   try {
-    let rate = config.cache.get<number>(`currency-${from}-${to}`);
-    if (rate !== undefined) {
-      return new Decimal(rate);
+    const cached = config.cache.get<number>(cacheKey);
+    if (cached !== undefined) {
+      return new Decimal(cached);
     }
 
-    rate = await queryRate(from, to);
+    const rate = await queryRate(from, to);
     if (rate !== undefined) {
       config.logger.debug(
         `Saving ${cacheKey}=${rate} to cache with TTL ${currencyTTL}`
       );
-      const ok = config.cache.set(`currency-${from}-${to}`, rate, currencyTTL);
+      const ok = config.cache.set(cacheKey, rate, currencyTTL);
       if (!ok) {
         config.logger.warn('Could not store exchange rate in cache');
       }
@@ -214,8 +231,23 @@ async function getRate(from: string, to: string): Promise<Decimal> {
       return new Decimal(rate);
     }
 
-    config.logger.warn('No exchange rate found, falling back to default rate');
-    return new Decimal(currencyFallbacks[from][to]);
+    const fallback = currencyFallbacks[from]?.[to];
+    if (fallback === undefined) {
+      throw new Error(
+        `Could not convert ${from} to ${to}: the exchange rate API is unavailable and there is no fallback rate for this currency pair`
+      );
+    }
+
+    // The fallback table is a static snapshot, so the returned price is stale
+    // and very likely wrong. Log it as an error rather than a warning, and
+    // cache the fallback for a short while so a failing API does not get
+    // queried once per converted price.
+    config.logger.error(
+      `Could not fetch the ${from}->${to} exchange rate, falling back to the hardcoded rate ${fallback} from ${FALLBACK_RATES_DATE}. Converted prices are STALE. Set CURRENCY_API_KEY to restore live exchange rates.`
+    );
+    config.cache.set(cacheKey, fallback, failedLookupTTL);
+
+    return new Decimal(fallback);
   } finally {
     release();
   }
@@ -225,19 +257,41 @@ async function queryRate(
   from: string,
   to: string
 ): Promise<number | undefined> {
-  const url = `https://api.exchangerate.host/latest?base=${from}&symbols=${to}`;
+  const params: Record<string, string> = { base: from, symbols: to };
+  if (config.currencyApiKey) {
+    // eslint-disable-next-line camelcase
+    params.access_key = config.currencyApiKey;
+  }
 
   try {
-    config.logger.debug(`Querying exchange rate from: ${url}`);
+    config.logger.debug(`Querying exchange rate from: ${currencyApiEndpoint}`);
     const resp = await axios({
       method: 'get',
-      url,
+      url: currencyApiEndpoint,
+      params,
+      timeout: currencyApiTimeoutMs,
     });
 
-    return (<RateResp>resp.data).rates[to];
-  } catch (err) {
-    config.logger.error('Error querying exchange rate:');
-    config.logger.error(err);
+    const rate = (<RateResp>resp.data)?.rates?.[to];
+    if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {
+      // The endpoint answers with 200 and an error payload when the request is
+      // rejected (e.g. a missing or invalid access key), so an HTTP success is
+      // not enough to trust the body.
+      config.logger.error(
+        `Exchange rate API did not return a usable ${from}->${to} rate: ${truncate(
+          JSON.stringify(resp.data)
+        )}`
+      );
+      return undefined;
+    }
+
+    return rate;
+  } catch (err: unknown) {
+    config.logger.error(
+      `Error querying exchange rate from ${currencyApiEndpoint}: ${
+        toError(err).message
+      }`
+    );
     return undefined;
   }
 }
